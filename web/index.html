@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A local lab for synthetic catalog-webhook delivery, durable commits, duplicate claims and ordering conflicts.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark">
+  <title>MirrorFence Lab — Webhook delivery and durable state</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css"><script defer src="app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#workbench">Skip to workbench</a>
+<header class="masthead"><div class="wrap">
+  <div class="brand"><img src="icon.svg" width="40" height="40" alt=""><div>MirrorFence<span> Lab</span><small>DELIVERY WORKBENCH</small></div></div>
+  <div class="top-actions"><span class="local-tag"><i aria-hidden="true"></i> Loopback only</span><button type="button" class="theme" id="theme" aria-label="Switch color theme">Theme: system</button></div>
+</div></header>
+<main class="wrap" id="workbench">
+  <section class="hero" aria-labelledby="hero-title">
+    <div><p class="eyebrow">SYNTHETIC WEBHOOK LAB</p><h1 id="hero-title">A delivery can fail.<br><span>Did the write?</span></h1><p>Reproduce the gap between an HTTP acknowledgment and a durable catalog update. Retry, reorder and inspect real local transaction outcomes.</p></div>
+    <div class="hero-example" aria-label="Conceptual example, not a result">
+      <p class="eyebrow">THE FAILURE WINDOW</p>
+      <div class="hero-flow"><span>Delivery <b>01</b></span><i aria-hidden="true">→</i><span class="committed">DB <b>Commit</b></span><i aria-hidden="true">→</i><span class="lost">HTTP <b>Lost?</b></span></div>
+      <small>Illustration · run a scenario to see actual receipts.</small>
+    </div>
+  </section>
+  <section class="panel control-panel" aria-labelledby="scenario-title">
+    <div class="panel-header"><div><p class="eyebrow">01 / SELECT AN EXPERIMENT</p><h2 id="scenario-title">Scenario</h2></div><span class="tag" id="version">Connecting…</span></div>
+    <div class="scenario-chooser">
+      <div><label for="scenario">Built-in scenario</label><select id="scenario" disabled></select></div>
+      <button type="button" id="load" disabled>Load scenario</button>
+      <button type="button" id="reset" disabled>Restart current run</button>
+    </div>
+    <p id="scenario-description" class="scenario-description">Loading the local simulator…</p>
+    <div class="scope-line"><span id="run-context">No run loaded.</span><button type="button" class="text-button" id="refresh">Refresh state</button></div>
+    <div class="run-toolbar">
+      <div class="step-actions"><button type="button" class="primary" id="next" disabled>Run next <span aria-hidden="true">→</span></button><button type="button" id="run" disabled>Run remaining</button></div>
+      <div class="queue-feedback"><span id="queue-feedback" aria-live="polite">No receipts yet.</span><a href="#timeline-title">See receipts ↓</a></div>
+    </div>
+    <div id="notice" data-status="idle" role="status" aria-live="polite" class="notice" hidden></div>
+  </section>
+  <div class="lab-layout">
+    <section class="panel step-panel" aria-labelledby="step-title">
+      <div class="panel-header"><div><p class="eyebrow">02 / DELIVER</p><h2 id="step-title">Event queue <span id="remaining" class="count-pill">–</span></h2><p>Choose a scripted delivery or process the remaining queue.</p></div></div>
+      <div id="steps" class="step-list" aria-label="Delivery steps"><p class="empty">Waiting for the local engine.</p></div>
+      <section class="step-detail" aria-labelledby="selected-title">
+        <p class="eyebrow">SELECTED DELIVERY</p><h3 id="selected-title">None selected</h3>
+        <div class="actions"><button type="button" id="deliver" disabled>Deliver selected</button><button type="button" id="retry" disabled>Retry selected</button></div>
+        <p class="hint">Retry repeats the selected delivery without its scripted transport or rollback fault. Signatures still count.</p>
+        <details><summary>Identifiers and fault fixture</summary><dl id="selected-fields" class="field-pairs"></dl></details>
+      </section>
+    </section>
+    <section class="panel result-panel" aria-labelledby="outcome-title">
+      <div class="panel-header"><div><p class="eyebrow">03 / OBSERVE</p><h2 id="outcome-title">What actually happened?</h2><p>These values come from the local engine, not the illustration.</p></div><span id="run-status" class="tag">No run</span></div>
+      <div class="kpi-grid" id="statistics" aria-label="Current run statistics">
+        <div class="kpi"><small>Attempts</small><b class="value" id="stat-attempts">–</b><small>Delivery receipts</small></div>
+        <div class="kpi"><small>Durable claims</small><b class="value" id="stat-claims">–</b><small>Committed identities</small></div>
+        <div class="kpi"><small>Mirror records</small><b class="value" id="stat-mirrors">–</b><small>Current local state</small></div>
+        <div class="kpi"><small>Reviews</small><b class="value" id="stat-reviews">–</b><small>Unresolved cases</small></div>
+      </div>
+      <section class="result-section" aria-labelledby="timeline-title">
+        <div class="section-heading"><div><h3 id="timeline-title" tabindex="-1">Attempt timeline</h3><p class="hint">Select a receipt to compare its transport response and commit state.</p></div><button type="button" id="report" disabled>↓ Report JSON</button></div>
+        <div id="outcome-summary" class="outcome-summary"></div>
+        <div id="timeline" class="timeline" aria-label="Attempt receipts"><p class="empty">No receipts yet. Run the first delivery to begin.</p></div>
+        <article id="receipt" class="receipt-detail" hidden aria-labelledby="receipt-title"><div class="section-heading"><h3 id="receipt-title">Selected receipt</h3><span id="receipt-outcome" class="tag"></span></div><p id="receipt-explain"></p>
+          <div class="receipt-transport"><div><small>Transport</small><strong id="receipt-http"></strong></div><div><small>Transaction</small><strong id="receipt-commit"></strong></div><div><small>Claims after attempt</small><strong id="receipt-claims"></strong></div></div>
+          <dl id="receipt-fields" class="field-pairs receipt-fields"></dl>
+          <details><summary>Mirror snapshot after this attempt</summary><div id="receipt-mirror"></div></details>
+        </article>
+      </section>
+      <section class="result-section" id="state-section" aria-labelledby="mirror-title">
+        <h3 id="mirror-title">Current mirror</h3><p class="hint">Exactly the records the engine currently returns.</p><div id="mirror"><p class="empty">No mirror records yet.</p></div>
+      </section>
+      <div class="result-section inspect-grid">
+        <section aria-labelledby="review-title"><h3 id="review-title">Review queue <span class="count-pill" id="review-count">–</span></h3><div id="reviews"><p class="empty">No reviews yet.</p></div></section>
+        <section aria-labelledby="invariants-title"><h3 id="invariants-title">Invariant checks</h3><p class="hint">Checks are scoped to this experiment; passing them is not a production safety certification.</p><div id="invariants"><p class="empty">No checks available yet.</p></div></section>
+      </div>
+    </section>
+  </div>
+  <section class="panel exploration" aria-labelledby="explore-title">
+    <div class="panel-header"><div><p class="eyebrow">04 / EXPLORE DELIVERY ORDERS</p><h2 id="explore-title">Would reordering change the result?</h2><p>Run the engine's bounded permutations for the active scenario. Exploration is independent and does not edit the active run.</p></div><button type="button" id="explore" disabled>Explore orders <span aria-hidden="true">↗</span></button></div>
+    <p id="explore-availability" class="hint">Select an explorable scenario.</p><div id="exploration-result" hidden>
+      <div class="kpi-grid explore-kpis" aria-label="Explored schedules"><div class="kpi"><small>Schedules</small><b class="value" id="explore-total">–</b></div><div class="kpi"><small>Pass</small><b class="value" id="explore-passed">–</b></div><div class="kpi"><small>Fail</small><b class="value" id="explore-failed">–</b></div></div>
+      <h3>Expected mirror</h3><div id="explore-expected"></div>
+      <h3>Returned schedule examples</h3><p id="example-count" class="hint"></p><div id="explore-examples" class="examples"></div>
+    </div>
+  </section>
+  <p class="footer"><b>MirrorFence Lab · synthetic developer experiments only.</b> The local simulator exposes no real merchant endpoint or key input. It cannot validate a live integration, provider signature implementation, or real catalog. No external requests, analytics or store changes.</p>
+</main>
+</body>
+</html>

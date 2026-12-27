@@ -1,0 +1,13 @@
+{
+  "name": "mirrorfence-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synthetic local commerce webhook consistency lab",
+  "scripts": {
+    "test:ui": "python tests/run_browser.py"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  },
+  "license": "MIT"
+}
